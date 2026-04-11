@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeCoder — AI Coding Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<aside id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">⚡</div>
+    <span class="logo-text">Vibe<span>Coder</span></span>
+    <button id="toggle-sidebar" title="Toggle sidebar">☰</button>
+  </div>
+
+  <button class="new-chat-btn" onclick="newChat()">
+    <span>✏️</span> <span>New Chat</span>
+  </button>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Tools</div>
+
+    <div class="node-item active" onclick="toggleWorkflow()">
+      <div class="node-icon" style="background:rgba(124,58,237,0.2)">🔀</div>
+      <span class="node-label">Workflow</span>
+      <span class="node-badge">n8n</span>
+    </div>
+
+    <div class="node-item">
+      <div class="node-icon" style="background:rgba(255,107,53,0.2)">🧠</div>
+      <span class="node-label">Reasoning</span>
+    </div>
+
+    <div class="node-item">
+      <div class="node-icon" style="background:rgba(34,197,94,0.2)">📂</div>
+      <span class="node-label">File Tool</span>
+    </div>
+
+    <div class="node-item">
+      <div class="node-icon" style="background:rgba(59,130,246,0.2)">🖥️</div>
+      <span class="node-label">Terminal</span>
+    </div>
+
+    <div class="node-item">
+      <div class="node-icon" style="background:rgba(245,158,11,0.2)">🔍</div>
+      <span class="node-label">Search</span>
+    </div>
+  </div>
+
+  <div class="sidebar-divider"></div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Recent</div>
+    <div id="history-list"></div>
+  </div>
+</aside>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div id="main">
+
+  <!-- Topbar -->
+  <header id="topbar">
+    <select class="model-selector" id="model-select">
+      <option value="gpt2">gpt2 · 124M</option>
+      <option value="distilgpt2">distilgpt2 · 82M</option>
+      <option value="Salesforce/codegen-350M-mono">codegen-350M</option>
+      <option value="microsoft/CodeGPT-small-py">CodeGPT-py</option>
+      <option value="gpt2-medium">gpt2-medium · 355M</option>
+    </select>
+
+    <div id="status-dot" class="status-dot loading"></div>
+    <span id="status-text">Connecting…</span>
+
+    <div class="topbar-right">
+      <button class="icon-btn" onclick="toggleWorkflow()">🔀 Workflow</button>
+      <button class="icon-btn" onclick="newChat()">✏️ New</button>
+    </div>
+  </header>
+
+  <!-- Chat -->
+  <div id="chat-area">
+
+    <!-- Welcome screen -->
+    <div id="welcome">
+      <div class="welcome-logo">⚡</div>
+      <div class="welcome-title">Welcome to <span>VibeCoder</span></div>
+      <div class="welcome-sub">
+        An autonomous AI coding assistant with reasoning, file tools, and workflow automation.
+        Ask me to write, debug, or explain code.
+      </div>
+      <div class="suggestions">
+        <div class="suggestion-card" onclick="suggest('Write a FastAPI REST endpoint with CRUD operations')">
+          <div class="s-icon">🚀</div>
+          <div class="s-title">Build an API</div>
+          <div class="s-desc">FastAPI REST endpoint with CRUD</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('Debug this Python code and explain the issue')">
+          <div class="s-icon">🐛</div>
+          <div class="s-title">Debug Code</div>
+          <div class="s-desc">Find and fix errors in your code</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('Explain how async/await works in Python with examples')">
+          <div class="s-icon">📖</div>
+          <div class="s-title">Explain Concepts</div>
+          <div class="s-desc">Deep-dive into Python internals</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('Create a React component with hooks and TypeScript')">
+          <div class="s-icon">⚛️</div>
+          <div class="s-title">Frontend Code</div>
+          <div class="s-desc">React, TypeScript, hooks</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Input -->
+  <div id="input-area">
+    <div class="input-wrapper">
+      <button class="attach-btn" title="Attach file">📎</button>
+      <textarea
+        id="prompt-input"
+        placeholder="Ask VibeCoder to write, debug, or explain code… (Enter to send, Shift+Enter for newline)"
+        rows="1"
+      ></textarea>
+      <div class="input-actions">
+        <button id="send-btn" onclick="sendMessage()" title="Send">➤</button>
+      </div>
+    </div>
+    <div class="input-footer">
+      <div class="token-slider">
+        <span>Tokens:</span>
+        <input type="range" id="token-range" min="64" max="1024" step="64" value="512" />
+        <span id="token-val">512</span>
+      </div>
+      <span>·</span>
+      <span>Shift+Enter for newline</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════ WORKFLOW PANEL ══════════════ -->
+<aside id="workflow-panel">
+  <div class="wf-header">
+    <span class="wf-title">🔀 Workflow</span>
+    <button class="close-btn" onclick="toggleWorkflow()">×</button>
+  </div>
+  <div class="wf-body" id="wf-body"></div>
+</aside>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+"""Utility functions for loading and validating config files."""
+
+import yaml
+
+
+def load_yaml(path):
+    with open(path) as f:
+        return yaml.safe_load(f)

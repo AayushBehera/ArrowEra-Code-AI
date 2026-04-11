@@ -1,0 +1,23 @@
+# Minimal requirements for running the AI coder
+# Qwen 2.5 Coder support
+torch>=2.0.0
+transformers>=4.37.0
+tokenizers>=0.15.0
+
+# CLI interface
+rich>=13.0.0
+click>=8.1.0
+
+# API support (for Qwen/OpenAI/Ollama cloud APIs)
+requests>=2.31.0
+python-dotenv>=1.0.0
+openai>=1.0.0
+
+# Utilities
+pyyaml>=6.0
+tqdm>=4.66.0
+
+# Web backend
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.0.0

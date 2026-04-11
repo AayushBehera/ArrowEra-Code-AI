@@ -1,0 +1,98 @@
+╔══════════════════════════════════════════════════════════════════╗
+║                  LLM AI CODER - QUICK REFERENCE                  ║
+╚══════════════════════════════════════════════════════════════════╝
+
+┌─ GETTING STARTED ─────────────────────────────────────────────────┐
+│                                                                    │
+│  Quick Start:        .\start-chat.bat                             │
+│  Manual Start:       python -m llm_ai_coder.cli.cli chat          │
+│  Setup:              .\setup-quick.bat                            │
+│  Test:               .\test-env.bat                               │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+
+┌─ CHAT COMMANDS ───────────────────────────────────────────────────┐
+│                                                                    │
+│  /quit               Exit and save history                        │
+│  /clear              Clear conversation history                   │
+│  /help               Show help and examples                       │
+│  /load <model>       Load a different model                       │
+│  /tokens <num>       Set max generation tokens                    │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+
+┌─ RECOMMENDED MODELS ──────────────────────────────────────────────┐
+│                                                                    │
+│  Fast & Small:                                                    │
+│    • gpt2                    (124M params, general purpose)       │
+│    • distilgpt2              (82M params, fastest)                │
+│                                                                    │
+│  Code-Focused:                                                    │
+│    • Salesforce/codegen-350M-mono    (best for code)             │
+│    • microsoft/CodeGPT-small-py      (Python-focused)            │
+│                                                                    │
+│  Better Quality:                                                  │
+│    • gpt2-medium             (355M params)                        │
+│    • gpt2-large              (774M params, slow)                  │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+
+┌─ EXAMPLE PROMPTS ─────────────────────────────────────────────────┐
+│                                                                    │
+│  Code Generation:                                                 │
+│    "Write a Python function to calculate fibonacci"              │
+│    "Create a REST API with FastAPI"                              │
+│    "Implement a binary search algorithm"                         │
+│                                                                    │
+│  Debugging:                                                       │
+│    "Fix this code: [paste code]"                                 │
+│    "Why doesn't this work: [code]"                               │
+│    "Debug this error: [error message]"                           │
+│                                                                    │
+│  Explanations:                                                    │
+│    "Explain how decorators work"                                 │
+│    "What is the difference between list and tuple?"              │
+│    "How does async/await work?"                                  │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+
+┌─ TIPS & TRICKS ───────────────────────────────────────────────────┐
+│                                                                    │
+│  ✓ First run downloads the model (be patient)                    │
+│  ✓ Be specific in your prompts for better results                │
+│  ✓ Use /tokens 512 for longer, detailed responses                │
+│  ✓ Try different models with /load command                       │
+│  ✓ Reasoning engine automatically enhances your prompts          │
+│  ✓ Chat history is auto-saved on exit                            │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+
+┌─ TROUBLESHOOTING ─────────────────────────────────────────────────┐
+│                                                                    │
+│  Problem: PyTorch not installed                                   │
+│  Solution: pip install torch transformers                         │
+│                                                                    │
+│  Problem: Out of memory                                           │
+│  Solution: /load distilgpt2  (use smaller model)                 │
+│                                                                    │
+│  Problem: Poor responses                                          │
+│  Solution: Try code-specific model or increase tokens            │
+│                                                                    │
+│  Problem: Slow generation                                         │
+│  Solution: Use smaller model or reduce tokens                    │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+
+┌─ WHAT'S NEW ──────────────────────────────────────────────────────┐
+│                                                                    │
+│  ✨ Reasoning Engine - Enhances prompts for better responses      │
+│  ✨ Smart Detection - Automatically detects code/debug/explain    │
+│  ✨ Better Models - Code-focused model recommendations            │
+│  ✨ Improved Generation - Better parameters and post-processing   │
+│  ✨ Enhanced Chat - New commands and better feedback              │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════
+
+For detailed guide, see: FIXED_ENVIRONMENT_GUIDE.md

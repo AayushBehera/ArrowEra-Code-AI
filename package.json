@@ -1,0 +1,16 @@
+{
+  "name": "llm-ai-coder",
+  "version": "0.2.0",
+  "description": "Qwen AI Studio - Unified AI CLI and Web Application",
+  "scripts": {
+    "dev": "cd web && npm run dev",
+    "dev:web": "cd web && npm run dev",
+    "dev:api": "python -m uvicorn llm_ai_coder.core.inference_server:app --reload --host 0.0.0.0 --port 8000",
+    "dev:all": "start /b npm run dev:api && npm run dev",
+    "build": "cd web && npm run build",
+    "start": "python llm.py"
+  },
+  "workspaces": [
+    "web"
+  ]
+}
