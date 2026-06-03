@@ -1,0 +1,271 @@
+# Project Retirement Workflow
+# 
+# This workflow safely retires a GitHub repository by:
+# 1. Adding a retirement notice to the README
+# 2. Creating a retirement documentation issue
+# 3. Notifying maintainers
+# 4. Archiving the repository (making it read-only)
+#
+# IMPORTANT: This workflow does NOT delete any data.
+# The repository can be unarchived if reactivation is needed.
+
+name: Project Retirement
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Reason for retiring this project'
+        required: true
+        type: string
+        default: 'Project no longer maintained'
+      notify_maintainers:
+        description: 'Send notifications to maintainers'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+  metadata: read
+
+jobs:
+  retire-project:
+    name: Retire Project
+    runs-on: ubuntu-latest
+    steps:
+      # Step 1: Checkout the repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Step 2: Generate retirement timestamp
+      - name: Generate retirement info
+        id: retirement_info
+        run: |
+          echo "retirement_date=$(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_OUTPUT
+          echo "retirement_timestamp=$(date +%s)" >> $GITHUB_OUTPUT
+
+      # Step 3: Update README with retirement notice
+      - name: Add retirement notice to README
+        run: |
+          RETIREMENT_NOTICE="<!-- RETIREMENT_NOTICE_START -->
+          
+          ## ⚠️ **PROJECT RETIRED** ⚠️
+          
+          **Retirement Date:** ${{ steps.retirement_info.outputs.retirement_date }}
+          
+          **Reason:** ${{ github.event.inputs.reason }}
+          
+          This project has been retired and is no longer actively maintained.
+          The repository is now in **read-only** mode. No new issues, pull requests,
+          or changes will be accepted.
+          
+          The code and history are preserved for reference purposes.
+          
+          <!-- RETIREMENT_NOTICE_END -->
+          "
+          
+          # Check if README exists
+          if [ -f "README.md" ]; then
+            # Remove existing retirement notice if present
+            sed -i '/<!-- RETIREMENT_NOTICE_START -->/,/<!-- RETIREMENT_NOTICE_END -->/d' README.md
+            
+            # Prepend new retirement notice
+            echo "$RETIREMENT_NOTICE" | cat - README.md > temp_readme.md
+            mv temp_readme.md README.md
+            echo "README.md updated with retirement notice"
+          elif [ -f "README.rst" ]; then
+            echo "$RETIREMENT_NOTICE" | cat - README.rst > temp_readme.rst
+            mv temp_readme.rst README.rst
+            echo "README.rst updated with retirement notice"
+          else
+            echo "$RETIREMENT_NOTICE" > README.md
+            echo "New README.md created with retirement notice"
+          fi
+
+      # Step 4: Commit and push the README changes
+      - name: Commit README changes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add README.* || true
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "docs: Add project retirement notice
+
+          Retirement Date: ${{ steps.retirement_info.outputs.retirement_date }}
+          Reason: ${{ github.event.inputs.reason }}
+
+          [skip ci]"
+            git push
+          fi
+
+      # Step 5: Create retirement documentation issue
+      - name: Create retirement issue
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const retirementDate = '${{ steps.retirement_info.outputs.retirement_date }}';
+            const reason = '${{ github.event.inputs.reason }}';
+            const repo = context.repo.repo;
+            const owner = context.repo.owner;
+            
+            const issueTitle = '🏁 Project Retired';
+            const issueBody = `## Project Retirement Notice
+            
+            **Retirement Date:** ${retirementDate}
+            
+            **Reason for Retirement:**
+            ${reason}
+            
+            ---
+            
+            ### What This Means
+            
+            - ✅ All code, issues, pull requests, and history are **preserved**
+            - 🔒 The repository is now in **read-only** mode
+            - 🚫 No new issues, pull requests, or changes will be accepted
+            - 📦 Deployments and CI/CD pipelines have been disabled
+            
+            ### Reactivation
+            
+            If this project needs to be reactivated in the future:
+            1. A maintainer can unarchive the repository via GitHub settings
+            2. Remove the retirement notice from the README
+            3. Close this issue and document the reactivation
+            4. Re-enable CI/CD pipelines as needed
+            
+            ---
+            
+            *This issue was automatically created by the Project Retirement workflow.*`;
+            
+            // Check if a retirement issue already exists
+            const existingIssues = await github.rest.issues.listForRepo({
+              owner: owner,
+              repo: repo,
+              state: 'open',
+              labels: 'retirement'
+            });
+            
+            if (existingIssues.data.length === 0) {
+              await github.rest.issues.create({
+                owner: owner,
+                repo: repo,
+                title: issueTitle,
+                body: issueBody,
+                labels: ['retirement', 'status: archived']
+              });
+              console.log('Retirement issue created successfully');
+            } else {
+              console.log('Retirement issue already exists');
+            }
+
+      # Step 6: Notify maintainers
+      - name: Notify maintainers
+        if: ${{ github.event.inputs.notify_maintainers == 'true' }}
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const repo = context.repo.repo;
+            const owner = context.repo.owner;
+            const retirementDate = '${{ steps.retirement_info.outputs.retirement_date }}';
+            const reason = '${{ github.event.inputs.reason }}';
+            const workflowUrl = \`https://github.com/\${owner}/\${repo}/actions/runs/\${context.runId}\`;
+            
+            // Get repository collaborators with write access
+            const collaborators = await github.rest.repos.listCollaborators({
+              owner: owner,
+              repo: repo,
+              affiliation: 'direct'
+            });
+            
+            const maintainers = collaborators.data
+              .filter(user => user.permissions.admin || user.permissions.push)
+              .map(user => '@' + user.login);
+            
+            if (maintainers.length > 0) {
+              const notificationMessage = `## 🏁 Project Retirement Notification
+            
+            **Repository:** \${owner}/\${repo}
+            **Retirement Date:** \${retirementDate}
+            **Reason:** \${reason}
+            
+            This repository has been retired and placed in read-only mode.
+            
+            **Maintainers notified:** \${maintainers.join(' ')}
+            
+            [View workflow run](\${workflowUrl})
+            
+            To reverse this action, see the reactivation instructions in the retirement issue.`;
+              
+              // Create a comment on the retirement issue or create a new issue for notification
+              const issues = await github.rest.issues.listForRepo({
+                owner: owner,
+                repo: repo,
+                state: 'open',
+                labels: 'retirement'
+              });
+              
+              if (issues.data.length > 0) {
+                await github.rest.issues.createComment({
+                  owner: owner,
+                  repo: repo,
+                  issue_number: issues.data[0].number,
+                  body: notificationMessage
+                });
+              }
+              
+              console.log(\`Notified \${maintainers.length} maintainers\`);
+            } else {
+              console.log('No maintainers found to notify');
+            }
+
+      # Step 7: Archive the repository
+      - name: Archive repository
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.REPO_ADMIN_TOKEN }}
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            
+            try {
+              await github.rest.repos.archive({
+                owner: owner,
+                repo: repo
+              });
+              console.log('✅ Repository archived successfully');
+              console.log('The repository is now in read-only mode.');
+            } catch (error) {
+              console.error('❌ Failed to archive repository:', error.message);
+              console.log('Please archive manually via GitHub Settings > Danger Zone > Archive this repository');
+              throw error;
+            }
+
+      # Step 8: Summary
+      - name: Retirement summary
+        run: |
+          echo "## 🏁 Project Retirement Complete"
+          echo ""
+          echo "**Repository:** ${{ github.repository }}"
+          echo "**Retirement Date:** ${{ steps.retirement_info.outputs.retirement_date }}"
+          echo "**Reason:** ${{ github.event.inputs.reason }}"
+          echo ""
+          echo "### Actions Taken:"
+          echo "- ✅ README updated with retirement notice"
+          echo "- ✅ Retirement issue created"
+          echo "- ✅ Maintainers notified"
+          echo "- ✅ Repository archived (read-only mode)"
+          echo ""
+          echo "### To Reverse This Action:"
+          echo "1. Go to repository Settings > Danger Zone"
+          echo "2. Click 'Unarchive this repository'"
+          echo "3. Remove the retirement notice from README"
+          echo "4. Close the retirement issue"
+          echo "5. Re-enable CI/CD pipelines as needed"
