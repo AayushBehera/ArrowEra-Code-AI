@@ -156,13 +156,15 @@ class Database:
             return cursor.lastrowid
 
     def get_sessions(self, limit: int = 50) -> List[Dict[str, Any]]:
-        """Get recent sessions."""
+        """Get recent sessions with optimized query using indexes."""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute(
                 """
                 SELECT
-                    s.*,
+                    s.session_id,
+                    s.created_at,
+                    s.updated_at,
                     (
                         SELECT m.content
                         FROM messages m
