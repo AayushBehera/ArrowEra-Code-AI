@@ -44,16 +44,16 @@ ArrowEra Code AI is a **unified AI operating platform** where developers, teams,
 
 | Feature | Description |
 |---|---|
-| 🤖 **Multi-Model Router** | Dynamic provider switching without code changes. Route by cost, latency, or capability |
-| 🧠 **Agent Engine** | Build autonomous agents with tool calling, memory, planning, and multi-agent collaboration |
-| 📚 **RAG Platform** | Ingest PDFs, docs, code repos. Hybrid search across Chroma, Qdrant, FAISS, pgvector |
-| 💬 **Universal Chat** | Multi-model conversations with session history and context management |
-| ⚡ **Code Intelligence** | Repository understanding, code generation, refactoring, test generation, PR reviews |
-| 🔧 **CLI Interface** | Full platform control from terminal: `arrowera chat`, `agent`, `rag`, `models` |
-| 🌐 **Web Dashboard** | Modern React UI for models, agents, workflows, knowledge base, and settings |
-| 🚀 **REST API** | Production-grade API with streaming, WebSockets, OpenAPI docs |
-| 📦 **Python SDK** | Clean, importable package for programmatic integration |
-| 🔒 **Enterprise Security** | JWT auth, OAuth, RBAC, API keys, rate limiting, secret management |
+|   **Multi-Model Router** | Dynamic provider switching without code changes. Route by cost, latency, or capability |
+|   **Agent Engine** | Build autonomous agents with tool calling, memory, planning, and multi-agent collaboration |
+|   **RAG Platform** | Ingest PDFs, docs, code repos. Hybrid search across Chroma, Qdrant, FAISS, pgvector |
+|   **Universal Chat** | Multi-model conversations with session history and context management |
+|   **Code Intelligence** | Repository understanding, code generation, refactoring, test generation, PR reviews |
+|   **CLI Interface** | Full platform control from terminal: `arrowera chat`, `agent`, `rag`, `models` |
+|   **Web Dashboard** | Modern React UI for models, agents, workflows, knowledge base, and settings |
+|   **REST API** | Production-grade API with streaming, WebSockets, OpenAPI docs |
+|   **Python SDK** | Clean, importable package for programmatic integration |
+|   **Enterprise Security** | JWT auth, OAuth, RBAC, API keys, rate limiting, secret management |
 
 ---
 
@@ -485,4 +485,4 @@ ArrowEra Code AI builds upon the incredible work of the open-source AI community
 
 **ArrowEra Code AI** — Your AI, Your Way, Anywhere.
 
-Built with ❤️ by Aayush Behera and contributors.
+
