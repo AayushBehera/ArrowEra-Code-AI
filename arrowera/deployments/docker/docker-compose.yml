@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  arrowera-api:
+    build:
+      context: .
+      dockerfile: deployments/docker/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY:-}
+      - OLLAMA_URL=http://ollama:11434
+    volumes:
+      - arrowera-data:/root/.arrowera
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # Optional: Web UI
+  arrowera-web:
+    build:
+      context: ./web
+      dockerfile: ../deployments/docker/Dockerfile.web
+    ports:
+      - "3000:80"
+    depends_on:
+      - arrowera-api
+    restart: unless-stopped
+
+volumes:
+  arrowera-data:
+  ollama-models:
+
+networks:
+  default:
+    name: arrowera-network
