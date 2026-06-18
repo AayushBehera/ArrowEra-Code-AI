@@ -247,12 +247,13 @@ class RateLimiter:
 # ---------------------------------------------------------------------------
 
 class ResultCache:
-    """Simple TTL cache for AI results."""
+    """Simple TTL cache for AI results with LRU eviction."""
 
     def __init__(self, max_size: int = 100, ttl_seconds: int = 300):
         self.max_size = max_size
         self.ttl = ttl_seconds
-        self._cache: Dict[str, tuple] = {}  # key -> (result, timestamp)
+        self._cache: Dict[str, tuple] = {}  # key -> (result, timestamp, access_count)
+        self._access_order: List[str] = []  # Track access order for LRU
 
     def _key(self, prompt: str, **kwargs) -> str:
         raw = json.dumps({"prompt": prompt, **kwargs}, sort_keys=True)
@@ -261,19 +262,44 @@ class ResultCache:
     def get(self, prompt: str, **kwargs) -> Optional[str]:
         key = self._key(prompt, **kwargs)
         if key in self._cache:
-            result, ts = self._cache[key]
+            result, ts, _ = self._cache[key]
             if time.time() - ts < self.ttl:
+                # Update access count and move to end for LRU
+                self._cache[key] = (result, ts, self._cache[key][2] + 1)
+                if key in self._access_order:
+                    self._access_order.remove(key)
+                self._access_order.append(key)
                 return result
             del self._cache[key]
+            if key in self._access_order:
+                self._access_order.remove(key)
         return None
 
     def set(self, prompt: str, result: str, **kwargs):
         key = self._key(prompt, **kwargs)
-        # Evict oldest if full
+        # Evict oldest/least used if full (LRU strategy)
         if len(self._cache) >= self.max_size:
-            oldest_key = min(self._cache, key=lambda k: self._cache[k][1])
-            del self._cache[oldest_key]
-        self._cache[key] = (result, time.time())
+            # Remove least recently accessed item
+            if self._access_order:
+                oldest_key = self._access_order.pop(0)
+                if oldest_key in self._cache:
+                    del self._cache[oldest_key]
+            else:
+                # Fallback: remove by timestamp
+                oldest_key = min(self._cache, key=lambda k: self._cache[k][1])
+                del self._cache[oldest_key]
+        
+        self._cache[key] = (result, time.time(), 0)
+        self._access_order.append(key)
+    
+    def clear(self):
+        """Clear all cached items."""
+        self._cache.clear()
+        self._access_order.clear()
+    
+    def size(self) -> int:
+        """Return current cache size."""
+        return len(self._cache)
 
 
 # ---------------------------------------------------------------------------
