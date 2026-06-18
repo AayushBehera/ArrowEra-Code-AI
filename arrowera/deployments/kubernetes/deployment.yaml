@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arrowera-api
+  labels:
+    app: arrowera
+    component: api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: arrowera
+      component: api
+  template:
+    metadata:
+      labels:
+        app: arrowera
+        component: api
+    spec:
+      containers:
+        - name: arrowera-api
+          image: arrowera/arrowera:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: arrowera-secrets
+                  key: openai-api-key
+                  optional: true
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: arrowera-secrets
+                  key: anthropic-api-key
+                  optional: true
+            - name: OPENROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: arrowera-secrets
+                  key: openrouter-api-key
+                  optional: true
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "2Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: data-volume
+              mountPath: /root/.arrowera
+      volumes:
+        - name: data-volume
+          persistentVolumeClaim:
+            claimName: arrowera-data-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arrowera-api-service
+spec:
+  selector:
+    app: arrowera
+    component: api
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: LoadBalancer
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: arrowera-data-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: arrowera-secrets
+type: Opaque
+stringData:
+  # Replace with actual secrets or use external secret management
+  openai-api-key: ""
+  anthropic-api-key: ""
+  openrouter-api-key: ""
