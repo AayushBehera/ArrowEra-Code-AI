@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "User profile in the ArrowEra platform",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "workspace": {
+      "title": "Workspace",
+      "description": "User code workspace and files project",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name"]
+    },
+    "agentTask": {
+      "title": "AgentTask",
+      "description": "Autonomous AI agent task execution record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "taskId": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "maxLength": 200 },
+        "agent": { "type": "string", "maxLength": 100 },
+        "worktree": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["RUNNING", "COMPLETED", "AWAITING_APPROVAL", "FAILED"] },
+        "mode": { "type": "string", "enum": ["native", "shell"] },
+        "progress": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "taskId", "title", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User profiles indexed by Firebase Auth UID"
+    },
+    "/users/{userId}/workspaces/{workspaceId}": {
+      "schema": "workspace",
+      "description": "User workspaces containing IDE projects"
+    },
+    "/users/{userId}/agentTasks/{taskId}": {
+      "schema": "agentTask",
+      "description": "Multi-agent tasks associated with a user"
+    }
+  }
+}

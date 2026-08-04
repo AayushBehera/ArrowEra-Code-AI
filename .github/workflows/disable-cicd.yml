@@ -1,0 +1,106 @@
+# CI/CD Pipeline Disable Workflow
+#
+# This workflow is triggered when the repository is archived.
+# It ensures all active deployments and CI/CD processes are stopped.
+# Note: GitHub automatically prevents new workflow runs on archived repositories,
+# but this provides additional safety for external integrations.
+
+name: Disable CI/CD on Archive
+
+on:
+  # This workflow will not run on archived repos, but serves as documentation
+  # and can be manually triggered before archiving if needed
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Action to perform'
+        required: true
+        type: choice
+        options:
+          - disable_deployments
+          - cancel_running_workflows
+          - both
+
+permissions:
+  actions: write
+  deployments: write
+  contents: read
+
+jobs:
+  disable-pipelines:
+    name: Disable CI/CD Pipelines
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel running workflows
+        if: ${{ github.event.inputs.action == 'cancel_running_workflows' || github.event.inputs.action == 'both' }}
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            
+            // Get all running workflows
+            const runs = await github.rest.actions.listWorkflowRunsForRepo({
+              owner: owner,
+              repo: repo,
+              status: 'in_progress'
+            });
+            
+            let cancelledCount = 0;
+            for (const run of runs.data.workflow_runs) {
+              try {
+                await github.rest.actions.cancelWorkflowRun({
+                  owner: owner,
+                  repo: repo,
+                  run_id: run.id
+                });
+                cancelledCount++;
+                console.log(`Cancelled workflow run #${run.id}`);
+              } catch (error) {
+                console.error(`Failed to cancel run #${run.id}: ${error.message}`);
+              }
+            }
+            
+            console.log(`Cancelled ${cancelledCount} running workflows`);
+
+      - name: Document deployment disablement
+        if: ${{ github.event.inputs.action == 'disable_deployments' || github.event.inputs.action == 'both' }}
+        run: |
+          echo "## Deployment Disablement Notice"
+          echo ""
+          echo "GitHub automatically prevents new deployments from archived repositories."
+          echo "Existing deployment configurations remain but cannot be triggered."
+          echo ""
+          echo "### External Integrations"
+          echo "If you use external CI/CD services (Jenkins, CircleCI, etc.):"
+          echo "1. Manually disable webhooks in those services"
+          echo "2. Remove or pause deployment configurations"
+          echo "3. Update any deployment scripts to check repository archive status"
+          echo ""
+          echo "### GitHub Pages"
+          echo "If this repo uses GitHub Pages, it will continue serving existing content."
+          echo "To disable: Settings > Pages > Source > None"
+          echo ""
+          echo "### GitHub Container Registry / Packages"
+          echo "Existing packages remain accessible. New pushes will fail on archived repos."
+
+  summary:
+    name: Summary
+    runs-on: ubuntu-latest
+    needs: disable-pipelines
+    steps:
+      - name: Display summary
+        run: |
+          echo "## CI/CD Disablement Complete"
+          echo ""
+          echo "**Note:** GitHub automatically handles most CI/CD disablement for archived repositories:"
+          echo "- ✅ No new workflow runs can be triggered"
+          echo "- ✅ Existing scheduled workflows are disabled"
+          echo "- ✅ Webhooks still fire but actions cannot modify the repo"
+          echo "- ✅ Deployments cannot be created from an archived repo"
+          echo ""
+          echo "Manual steps may still be needed for:"
+          echo "- External CI/CD integrations"
+          echo "- GitHub Pages (if active)"
+          echo "- Third-party service connections"

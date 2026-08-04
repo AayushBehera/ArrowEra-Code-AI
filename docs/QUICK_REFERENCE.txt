@@ -1,0 +1,7 @@
+NexusLlama Quick Reference
+
+- Run API: `python -m llm_ai_coder.api.api`
+- Run training: `python -m llm_ai_coder.api.train`
+- Config: `llm_ai_coder.core.configuration_llama.LlamaConfig`
+- Inference health check: GET /health
+- Default ports: 8000 (API)

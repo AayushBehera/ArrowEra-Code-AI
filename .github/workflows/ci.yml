@@ -1,0 +1,36 @@
+name: ArrowEra CI & Build Verification
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci || npm install
+
+      - name: Typecheck Workspace
+        run: npm run typecheck --if-present
+
+      - name: Lint Workspace
+        run: npm run lint --if-present
+
+      - name: Run Build Verification
+        run: npm run build
+
+      - name: Security Dependency Audit
+        run: npm audit --audit-level=high || true

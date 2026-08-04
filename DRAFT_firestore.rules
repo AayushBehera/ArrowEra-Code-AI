@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'anonymous' ||
+        request.auth.token.email == null
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validation helpers based on firebase-blueprint.json
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid is string && data.uid == userId && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 256 &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    function isValidWorkspace(data, userId) {
+      return data.keys().hasAll(['userId', 'name']) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    function isValidAgentTask(data, userId) {
+      return data.keys().hasAll(['userId', 'taskId', 'title', 'status']) &&
+             data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.taskId is string && data.taskId.size() <= 100 &&
+             data.title is string && data.title.size() <= 200 &&
+             (!('agent' in data) || (data.agent is string && data.agent.size() <= 100)) &&
+             (!('worktree' in data) || (data.worktree is string && data.worktree.size() <= 200)) &&
+             data.status in ['RUNNING', 'COMPLETED', 'AWAITING_APPROVAL', 'FAILED'] &&
+             (!('mode' in data) || data.mode in ['native', 'shell']) &&
+             (!('progress' in data) || data.progress is number) &&
+             (!('createdAt' in data) || data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false; // PII isolation: never list all users
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUser(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUser(incoming(), userId) && incoming().uid == existing().uid;
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Workspaces subcollection
+      match /workspaces/{workspaceId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(workspaceId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(workspaceId) && isValidWorkspace(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(workspaceId) && isValidWorkspace(incoming(), userId) && incoming().userId == existing().userId;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(workspaceId);
+      }
+
+      // AgentTasks subcollection
+      match /agentTasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(taskId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(taskId) && isValidAgentTask(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(taskId) && isValidAgentTask(incoming(), userId) && incoming().userId == existing().userId;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(taskId);
+      }
+    }
+  }
+}

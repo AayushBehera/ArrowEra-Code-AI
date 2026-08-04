@@ -1,0 +1,6 @@
+{
+  "name": "ArrowEra Platform",
+  "description": "Unified AI Coding Assistant and Cognitive Analysis Platform",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
